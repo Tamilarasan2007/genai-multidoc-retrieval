@@ -14,8 +14,8 @@ To design and implement a multidocument retrieval agent using LlamaIndex to extr
 #### STEP 3: Create a FunctionAgent to retrieve and combine relevant information from multiple research papers and generate accurate responses to user queries.
 
 ### PROGRAM: 
-python 
-```
+
+```python 
 # Name: Tamilarasan R
 # Reg No: 212225040459
 

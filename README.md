@@ -19,44 +19,55 @@ To design and implement a multidocument retrieval agent using LlamaIndex to extr
 # Name: Tamilarasan R
 # Reg No: 212225040459
 
-import os
-from pathlib import Path
-from dotenv import load_dotenv
 from llama_index.core import Settings, SimpleDirectoryReader, VectorStoreIndex
 from llama_index.core.agent.workflow import FunctionAgent
-from llama_index.core.node_parser import SentenceSplitter
 from llama_index.core.tools import QueryEngineTool
 from llama_index.llms.groq import Groq
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 
-load_dotenv(override=True)
-api_key = (os.getenv("GROQ_API_KEY") or "").strip().strip('"').strip("'")
-
-Settings.llm = Groq(
+llm = Groq(
     model="openai/gpt-oss-120b",
-    api_key=api_key,
-    temperature=0.1,
-    max_tokens=2048,
-    additional_kwargs={"reasoning_effort": "high"},
+    api_key="*********"
 )
-Settings.node_parser = SentenceSplitter(chunk_size=2048, chunk_overlap=100)
+Settings.llm = llm
 
-papers = ["papers/paper1_agentflow.pdf", "papers/paper2_sparsecontext.pdf", "papers/paper3_verirag.pdf"]
+Settings.embed_model = HuggingFaceEmbedding(
+    model_name="sentence-transformers/all-MiniLM-L6-v2"
+)
+
+papers = [
+    "paper1_agentflow.pdf",
+    "paper2_sparsecontext.pdf",
+    "paper3_verirag.pdf"
+]
 
 tools = []
+
 for p in papers:
     docs = SimpleDirectoryReader(input_files=[p]).load_data()
     index = VectorStoreIndex.from_documents(docs)
-    name = Path(p).stem
-    tools.extend([
-        QueryEngineTool.from_defaults(index.as_query_engine(similarity_top_k=2), name=f"vector_{name}", description=f"Specific facts and metrics from {name}"),
-        QueryEngineTool.from_defaults(index.as_query_engine(similarity_top_k=4, response_mode="compact"), name=f"summary_{name}", description=f"Overview and summary of {name}"),
-    ])
 
-agent = FunctionAgent(tools=tools, llm=Settings.llm, system_prompt="Answer strictly using the provided paper tools.")
+    name = p.split("/")[-1].replace(".pdf", "")
 
-response = await agent.run("Give me a concise summary of AgentFlow and VeriRAG.")
-print(str(response))
+    tools.append(
+        QueryEngineTool.from_defaults(
+            index.as_query_engine(similarity_top_k=3),
+            name=name,
+            description=f"Search and summarize {name}"
+        )
+    )
 
+agent = FunctionAgent(
+    tools=tools,
+    llm=llm,
+    system_prompt="Answer using the provided research papers."
+)
+
+response = await agent.run(
+    "Give me a concise summary of AgentFlow and VeriRAG."
+)
+
+print(response)
 ```
 
 ### OUTPUT: 
